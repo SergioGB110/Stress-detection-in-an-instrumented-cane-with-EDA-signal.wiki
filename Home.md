@@ -1,4 +1,5 @@
 -Obtener las tablas de características.
+
 Para obtener las tablas de características de cada sensor, se debe utilizar la función loadAllData.m, la cual requiere como argumento la dirección de la carpeta donde se encuentran los datos. Al ejecutarla, se genera una estructura (struct) que contiene la información principal de cada participante.
 
 Sin embargo, esta estructura no incluye directamente las tablas de características. Para generarlas, es necesario ejecutar la función calculateAllWindows.m, encargada de calcular y devolver dichas tablas.
