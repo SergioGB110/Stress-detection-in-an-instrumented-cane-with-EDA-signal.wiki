@@ -100,3 +100,93 @@ A modo de ejemplo, en la Figura 10 se presenta el formato de las tablas generada
 </p>
 <p align="center"><em>Figura 10. Ejemplo de tabla generada.</em></p>
 
+# Anexo para la función 'Peaks.m'.
+
+Esta función es capaz de detectar un pico en una señal, siempre que cumpla ciertas condiciones que se explicarán más adelante. El algoritmo contempla que la señal pueda dividirse en ventanas con o sin solapamiento, y está pensado para su uso en sistemas en tiempo real, donde se capturan fragmentos de la señal que se pasan a este algoritmo para el cálculo de los picos. En la Figura 11 se presenta un diagrama que ilustra el funcionamiento de las entradas y salidas.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/3f6bc7fa-9feb-43ec-872b-d176119959da" alt="Entradas y salidas de la función Peaks.m">
+</p>
+<p align="center"><em>Figura 11. Diagrama de entradas-salidas de la función `Peaks.m`.</em></p>
+
+### Entradas de la función:
+
+- `WindowSignal`: ventana de valores de la señal.
+- `winOverlapTime`: tiempo (en segundos) de solapamiento entre ventanas.
+- `fs`: frecuencia de muestreo de la señal.
+- `WinMeanB`: media acumulada de la ventana anterior (realimentación).
+- `TamB`: número total de muestras contadas (realimentación).
+- `Max`: máximo valor anterior detectado (realimentación).
+- `TonsetData`: tiempo de inicio (`onset`) y valor de la señal en ese instante (realimentación).
+- `TpeakData`: tiempo del pico y valor de la señal (realimentación).
+- `j`: número de la ventana actual.
+- `state`: estado actual de la máquina de estados (realimentación).
+
+### Salidas:
+
+- Características del pico detectado.
+- Variables de realimentación actualizadas.
+
+A continuación, se muestra la primera parte del código en la Figura 12.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/a1ed27fa-4165-4411-a475-0291fa43fe3b" alt="Código Peaks.m parte 1">
+</p>
+<p align="center"><em>Figura 12. Primera parte del script `Peaks.m`.</em></p>
+
+Primero se inicializan todas las variables de salida (líneas 3–8) y se almacenan las variables de realimentación (líneas 9–13). Como puede haber más de un pico por ventana, se crean matrices para almacenar características múltiples (líneas 14–20). Si existe solapamiento entre ventanas, se recorta la parte solapada; en caso contrario, se analiza toda la ventana (líneas 22–32). La Figura 13 muestra la segunda parte del código.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/d233cd82-018e-45bc-94af-cd2ea31605a8" alt="Código Peaks.m parte 2">
+</p>
+<p align="center"><em>Figura 13. Segunda parte del script `Peaks.m`.</em></p>
+
+En esta sección, se calcula el nuevo máximo de la ventana (líneas 33–36), se actualiza la media acumulada (línea 38) y se calcula el umbral (línea 39).
+
+A continuación, se describe el funcionamiento de la **máquina de estados**.
+
+---
+
+### Estado 1 – Detección de mínimo
+
+En las líneas 49–62, se busca un mínimo en la ventana (siguiendo la lógica empleada para la característica de mínimo). Una vez localizado, se calcula su tiempo real en segundos (considerando si hay solapamiento o no). Luego se guarda la amplitud y el tiempo de inicio (`Tonset`). Tras esto, se pasa al Estado 2, encargado de localizar el máximo del pico.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/5d4bb49a-7e14-4176-874d-d54df13c132e" alt="Código Peaks.m parte 3">
+</p>
+<p align="center"><em>Figura 14. Tercera parte del script `Peaks.m`.</em></p>
+
+---
+
+### Estado 2 – Detección del máximo
+
+En este estado pueden ocurrir dos situaciones:
+
+- Si la señal decrece durante más de 20 muestras, se interpreta como ruido y se descarta el pico (líneas 67–79).
+- Si el pico es válido, se busca el máximo. A partir de él se calculan características como:
+  - `StrongPeak`
+  - `RiseTime`
+  - `PeakEnergy`
+
+Los valores se almacenan en `DataTpeak`, que también se devuelve como realimentación. Estas operaciones se realizan en las líneas 81–94. El paso al Estado 3 se muestra en la Figura 15.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/ee712e09-6dd4-47e7-abd4-8eea6a4522d5" alt="Código Peaks.m parte 4">
+</p>
+<p align="center"><em>Figura 15. Cuarta parte del script `Peaks.m`.</em></p>
+
+---
+
+### Estado 3 – Finalización del pico
+
+Aquí se busca el punto donde la señal cae hasta la mitad de la amplitud del pico (en la cola descendente). Con ello se calculan todas las características finales del pico. Este proceso se representa en la Figura 16.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/bf67a4e9-704b-4bce-afd8-5d98ed522072" alt="Código Peaks.m parte 5">
+</p>
+<p align="center"><em>Figura 16. Quinta parte del script `Peaks.m`.</em></p>
+
+---
+
+Dado que en una misma ventana pueden existir múltiples picos, las características finales se calculan como la **media** de los valores obtenidos para cada pico, excepto el número de picos, que se reporta como tal. Estas operaciones finales se realizan en las líneas 122–135 del script.
+
